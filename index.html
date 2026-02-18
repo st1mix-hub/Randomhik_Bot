@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Guess Number + PvP</title>
+<style>
+body { background: #121212; color: white; font-family: Arial; margin: 0; }
+.nav { display:flex; justify-content:space-around; background:#1e1e1e; padding:15px; }
+.nav button { background:none; border:none; color:white; font-size:16px; cursor:pointer; }
+.nav button.active { color:#4CAF50; }
+.page { display:none; text-align:center; padding:40px; }
+.card { background:#1e1e1e; padding:20px; border-radius:15px; width:300px; margin:auto; }
+input { padding:8px; margin:5px; width:80px; text-align:center; }
+button.play-btn { padding:10px 20px; margin-top:10px; border:none; border-radius:8px; cursor:pointer; background:#4CAF50; color:white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button onclick="showPage('solo')" id="tab-solo" class="active">🎮 Игра</button>
+  <button onclick="showPage('pvp')" id="tab-pvp">🤝 PvP</button>
+  <button onclick="showPage('profile')" id="tab-profile">📊 Профиль</button>
+</div>
+
+<!-- Одиночный режим -->
+<div id="solo" class="page" style="display:block;">
+  <div class="card">
+    <h2>Угадай число</h2>
+    <p>Баланс: <span id="balance">100</span> монет</p>
+    <input type="number" id="solo-guess" placeholder="1-10" min="1" max="10"><br>
+    <input type="number" id="solo-bet" placeholder="Ставка" min="1"><br>
+    <button class="play-btn" onclick="playSolo()">Играть</button>
+    <p id="solo-result"></p>
+  </div>
+</div>
+
+<!-- PvP режим -->
+<div id="pvp" class="page">
+  <div class="card">
+    <h2>PvP Режим</h2>
+    <p>Баланс: <span id="pvp-balance">100</span> монет</p>
+    <input type="number" id="pvp-guess" placeholder="1-10" min="1" max="10"><br>
+    <input type="number" id="pvp-bet" placeholder="Ставка" min="1"><br>
+    <button class="play-btn" onclick="playPvP()">Играть против соперника</button>
+    <p id="pvp-result"></p>
+  </div>
+</div>
+
+<!-- Профиль -->
+<div id="profile" class="page">
+  <h2>Профиль</h2>
+  <p>Баланс: <span id="profile-balance"></span></p>
+  <p>Сыграно игр: <span id="gamesPlayed"></span></p>
+  <p>Побед: <span id="wins"></span></p>
+</div>
+
+<script>
+// ----------------- Данные -----------------
+let balance = Number(localStorage.getItem("balance")) || 100;
+let gamesPlayed = Number(localStorage.getItem("gamesPlayed")) || 0;
+let wins = Number(localStorage.getItem("wins")) || 0;
+
+// ----------------- UI -----------------
+function updateUI() {
+  document.getElementById("balance").innerText = balance;
+  document.getElementById("pvp-balance").innerText = balance;
+  document.getElementById("profile-balance").innerText = balance;
+  document.getElementById("gamesPlayed").innerText = gamesPlayed;
+  document.getElementById("wins").innerText = wins;
+}
+
+function showPage(page) {
+  document.getElementById("solo").style.display = "none";
+  document.getElementById("pvp").style.display = "none";
+  document.getElementById("profile").style.display = "none";
+
+  document.getElementById("tab-solo").classList.remove("active");
+  document.getElementById("tab-pvp").classList.remove("active");
+  document.getElementById("tab-profile").classList.remove("active");
+
+  document.getElementById(page).style.display = "block";
+  document.getElementById("tab-" + page).classList.add("active");
+}
+
+// ----------------- Одиночная игра -----------------
+function playSolo() {
+  const guess = Number(document.getElementById("solo-guess").value);
+  const bet = Number(document.getElementById("solo-bet").value);
+
+  if (bet > balance || bet <= 0) { document.getElementById("solo-result").innerText = "Некорректная ставка!"; return; }
+  if (guess < 1 || guess > 10) { document.getElementById("solo-result").innerText = "Введите число от 1 до 10"; return; }
+
+  const number = Math.floor(Math.random() * 10) + 1;
+  gamesPlayed++;
+
+  if (guess === number) {
+    const win = bet*5;
+    balance += win;
+    wins++;
+    document.getElementById("solo-result").innerText = `🎉 Вы угадали! Выпало ${number}. +${win} монет`;
+  } else {
+    balance -= bet;
+    document.getElementById("solo-result").innerText = `❌ Не угадали. Выпало ${number}. -${bet} монет`;
+  }
+
+  localStorage.setItem("balance", balance);
+  localStorage.setItem("gamesPlayed", gamesPlayed);
+  localStorage.setItem("wins", wins);
+  updateUI();
+}
+
+// ----------------- PvP режим -----------------
+function playPvP() {
+  const guess = Number(document.getElementById("pvp-guess").value);
+  const bet = Number(document.getElementById("pvp-bet").value);
+
+  if (bet > balance || bet <= 0) { document.getElementById("pvp-result").innerText = "Некорректная ставка!"; return; }
+  if (guess < 1 || guess > 10) { document.getElementById("pvp-result").innerText = "Введите число от 1 до 10"; return; }
+
+  gamesPlayed++;
+  const opponentGuess = Math.floor(Math.random() * 10) + 1;
+  const targetNumber = Math.floor(Math.random() * 10) + 1;
+  let resultText = `🎯 Загаданное число: ${targetNumber}\nСоперник выбрал: ${opponentGuess}\n`;
+
+  const playerDiff = Math.abs(targetNumber - guess);
+  const opponentDiff = Math.abs(targetNumber - opponentGuess);
+
+  if (playerDiff < opponentDiff) {
+    balance += bet*5;
+    wins++;
+    resultText += `🎉 Вы победили! +${bet*5} монет`;
+  } else if (playerDiff > opponentDiff) {
+    balance -= bet;
+    resultText += `❌ Вы проиграли. -${bet} монет`;
+  } else {
+    resultText += `🤝 Ничья! Баланс не меняется`;
+  }
+
+  localStorage.setItem("balance", balance);
+  localStorage.setItem("gamesPlayed", gamesPlayed);
+  localStorage.setItem("wins", wins);
+  document.getElementById("pvp-result").innerText = resultText;
+  updateUI();
+}
+
+// ----------------- Старт -----------------
+updateUI();
+</script>
+
+</body>
+</html>
