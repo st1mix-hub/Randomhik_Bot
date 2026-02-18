@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Guess Number + PvP</title>
+<title>Guess Number + PvP (Telegram Mini App)</title>
 <style>
 body { background: #121212; color: white; font-family: Arial; margin: 0; }
 .nav { display:flex; justify-content:space-around; background:#1e1e1e; padding:15px; }
@@ -22,7 +22,6 @@ button.play-btn { padding:10px 20px; margin-top:10px; border:none; border-radius
   <button onclick="showPage('profile')" id="tab-profile">📊 Профиль</button>
 </div>
 
-<!-- Одиночный режим -->
 <div id="solo" class="page" style="display:block;">
   <div class="card">
     <h2>Угадай число</h2>
@@ -34,7 +33,6 @@ button.play-btn { padding:10px 20px; margin-top:10px; border:none; border-radius
   </div>
 </div>
 
-<!-- PvP режим -->
 <div id="pvp" class="page">
   <div class="card">
     <h2>PvP Режим</h2>
@@ -46,21 +44,32 @@ button.play-btn { padding:10px 20px; margin-top:10px; border:none; border-radius
   </div>
 </div>
 
-<!-- Профиль -->
 <div id="profile" class="page">
   <h2>Профиль</h2>
+  <p id="telegram-user"></p>
   <p>Баланс: <span id="profile-balance"></span></p>
   <p>Сыграно игр: <span id="gamesPlayed"></span></p>
   <p>Побед: <span id="wins"></span></p>
 </div>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-// ----------------- Данные -----------------
+// Telegram Mini App API
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+// Показываем имя пользователя
+const user = tg.initDataUnsafe.user;
+if(user){
+  document.getElementById("telegram-user").innerText = `Привет, ${user.first_name}!`;
+}
+
+// Данные
 let balance = Number(localStorage.getItem("balance")) || 100;
 let gamesPlayed = Number(localStorage.getItem("gamesPlayed")) || 0;
 let wins = Number(localStorage.getItem("wins")) || 0;
 
-// ----------------- UI -----------------
+// UI
 function updateUI() {
   document.getElementById("balance").innerText = balance;
   document.getElementById("pvp-balance").innerText = balance;
@@ -82,7 +91,7 @@ function showPage(page) {
   document.getElementById("tab-" + page).classList.add("active");
 }
 
-// ----------------- Одиночная игра -----------------
+// Одиночная игра
 function playSolo() {
   const guess = Number(document.getElementById("solo-guess").value);
   const bet = Number(document.getElementById("solo-bet").value);
@@ -109,7 +118,7 @@ function playSolo() {
   updateUI();
 }
 
-// ----------------- PvP режим -----------------
+// PvP
 function playPvP() {
   const guess = Number(document.getElementById("pvp-guess").value);
   const bet = Number(document.getElementById("pvp-bet").value);
@@ -143,9 +152,8 @@ function playPvP() {
   updateUI();
 }
 
-// ----------------- Старт -----------------
+// Старт
 updateUI();
 </script>
-
 </body>
 </html>
